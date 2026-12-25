@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Book Bookmark</string>
+    <string name="eyebrow">READING LIST</string>
+    <string name="screen_title">Your bookmarks</string>
+    <string name="screen_subtitle">Pick up where you left off.</string>
+    <string name="add">Add book</string>
+    <string name="edit">Edit</string>
+    <string name="edit_book">Edit book</string>
+    <string name="edit_named">Edit %1$s</string>
+    <string name="save">Save</string>
+    <string name="remove">Remove</string>
+    <string name="remove_book">Remove this book?</string>
+    <string name="remove_message">“%1$s” and its page number will be removed from this device.</string>
+    <string name="title_label">Book title</string>
+    <string name="page_label">Current page</string>
+    <string name="page_hint">0 for not started</string>
+    <string name="not_started">Not started</string>
+    <string name="on_page">Page %1$s</string>
+    <string name="title_error">Enter a book title.</string>
+    <string name="page_error">Enter a whole page number from 0 to 2,147,483,647.</string>
+    <string name="empty_title">No books yet</string>
+    <string name="empty_body">Add a book and save the page you’re on.</string>
+    <string name="read_error">Your reading list couldn’t be opened. Your saved data has not been changed.</string>
+    <string name="write_error">Couldn’t save the change. Please try again.</string>
+</resources>
