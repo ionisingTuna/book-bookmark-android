@@ -22,4 +22,8 @@
     <string name="empty_body">Add a book and save the page you’re on.</string>
     <string name="read_error">Your reading list couldn’t be opened. Your saved data has not been changed.</string>
     <string name="write_error">Couldn’t save the change. Please try again.</string>
+    <string name="total_label">Total pages (optional)</string>
+    <string name="total_error">Enter a whole page count, or leave it blank.</string>
+    <string name="progress_error">Current page cannot be greater than total pages.</string>
+    <string name="progress">Page %1$s of %2$s · %3$s</string>
 </resources>

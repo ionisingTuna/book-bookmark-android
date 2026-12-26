@@ -16,11 +16,13 @@ final class BookStore {
         final String id;
         final String title;
         final int page;
+        final int totalPages;
 
-        Book(String id, String title, int page) {
+        Book(String id, String title, int page, int totalPages) {
             this.id = id;
             this.title = title;
             this.page = page;
+            this.totalPages = totalPages;
         }
     }
 
@@ -33,7 +35,7 @@ final class BookStore {
         List<Book> books = new ArrayList<>(saved.length());
         for (int i = 0; i < saved.length(); i++) {
             JSONObject item = saved.getJSONObject(i);
-            books.add(new Book(item.getString("id"), item.getString("title"), item.getInt("page")));
+            books.add(new Book(item.getString("id"), item.getString("title"), item.getInt("page"), item.optInt("totalPages", 0)));
         }
         return books;
     }
@@ -42,7 +44,8 @@ final class BookStore {
         JSONArray saved = new JSONArray();
         try {
             for (Book book : books) {
-                saved.put(new JSONObject().put("id", book.id).put("title", book.title).put("page", book.page));
+                saved.put(new JSONObject().put("id", book.id).put("title", book.title).put("page", book.page)
+                        .put("totalPages", book.totalPages));
             }
         } catch (JSONException e) {
             return false;
