@@ -17,6 +17,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -46,6 +47,7 @@ public final class MainActivity extends Activity {
     private AlertDialog editor;
     private EditText titleInput;
     private EditText pageInput;
+    private EditText totalInput;
     private String editingId;
 
     @Override protected void onCreate(Bundle savedState) {
@@ -77,7 +79,9 @@ public final class MainActivity extends Activity {
             state.putString("book_id", editingId);
             state.putString("draft_title", titleInput.getText().toString());
             state.putString("draft_page", pageInput.getText().toString());
+            state.putString("draft_total", totalInput.getText().toString());
             state.putBoolean("page_focused", pageInput.hasFocus());
+            state.putBoolean("total_focused", totalInput.hasFocus());
         }
     }
 
@@ -134,6 +138,7 @@ public final class MainActivity extends Activity {
 
         NumberFormat pageFormat = NumberFormat.getIntegerInstance();
         pageFormat.setGroupingUsed(false);
+        NumberFormat percent = NumberFormat.getPercentInstance();
         for (BookStore.Book book : books) {
             LinearLayout row = card();
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -142,7 +147,19 @@ public final class MainActivity extends Activity {
             words.addView(text(book.title, 19, INK, Typeface.BOLD));
             CharSequence page = book.page == 0 ? getText(R.string.not_started)
                     : getString(R.string.on_page, pageFormat.format(book.page));
-            words.addView(text(page, 15, GREEN, Typeface.NORMAL), spaced(3));
+            if (book.totalPages > 0) {
+                double progress = Math.max(0, Math.min(1, book.page / (double) book.totalPages));
+                page = getString(R.string.progress, pageFormat.format(book.page),
+                        pageFormat.format(book.totalPages), percent.format(progress));
+                words.addView(text(page, 15, GREEN, Typeface.NORMAL), spaced(3));
+                ProgressBar meter = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                meter.setProgress((int) Math.round(progress * 100));
+                meter.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
+                meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                words.addView(meter, spaced(5));
+            } else {
+                words.addView(text(page, 15, GREEN, Typeface.NORMAL), spaced(3));
+            }
             row.addView(words, new LinearLayout.LayoutParams(0, WRAP, 1));
             Button edit = button(R.string.edit, false);
             edit.setContentDescription(getString(R.string.edit_named, book.title));
@@ -168,18 +185,27 @@ public final class MainActivity extends Activity {
         pageInput.setId(View.generateViewId());
         pageInput.setSingleLine(true);
         pageInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        pageInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        pageInput.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         pageInput.setHint(R.string.page_hint);
         titleInput.setNextFocusForwardId(pageInput.getId());
         addField(fields, R.string.title_label, titleInput, 0);
         addField(fields, R.string.page_label, pageInput, 12);
+        totalInput = new EditText(this);
+        totalInput.setId(View.generateViewId());
+        totalInput.setSingleLine(true);
+        totalInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        totalInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        pageInput.setNextFocusForwardId(totalInput.getId());
+        addField(fields, R.string.total_label, totalInput, 12);
 
         if (draft != null) {
             titleInput.setText(draft.getString("draft_title"));
             pageInput.setText(draft.getString("draft_page"));
+            totalInput.setText(draft.getString("draft_total"));
         } else if (book != null) {
             titleInput.setText(book.title);
             pageInput.setText(Integer.toString(book.page));
+            if (book.totalPages > 0) totalInput.setText(Integer.toString(book.totalPages));
         }
 
         ScrollView fieldScroll = new ScrollView(this);
@@ -195,7 +221,7 @@ public final class MainActivity extends Activity {
         dialog.setOnDismissListener(ignored -> {
             if (editor == dialog) editor = null;
         });
-        EditText focus = ((draft == null && book != null) || (draft != null && draft.getBoolean("page_focused")))
+        EditText focus = draft != null && draft.getBoolean("total_focused") ? totalInput : ((draft == null && book != null) || (draft != null && draft.getBoolean("page_focused")))
                 ? pageInput : titleInput;
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> saveBook(book, dialog));
@@ -203,10 +229,10 @@ public final class MainActivity extends Activity {
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> confirmRemoval(book, dialog));
             }
             focus.requestFocus();
-            if (focus == pageInput) focus.selectAll();
+            if (focus != titleInput) focus.selectAll();
             else focus.setSelection(focus.length());
         });
-        pageInput.setOnEditorActionListener((v, action, event) -> {
+        totalInput.setOnEditorActionListener((v, action, event) -> {
             if (action != EditorInfo.IME_ACTION_DONE) return false;
             saveBook(book, dialog);
             return true;
@@ -240,9 +266,22 @@ public final class MainActivity extends Activity {
             pageInput.requestFocus();
             return;
         }
+        final int total;
+        try {
+            total = PageNumber.parse(totalInput.getText().toString());
+        } catch (NumberFormatException e) {
+            totalInput.setError(getText(R.string.total_error));
+            totalInput.requestFocus();
+            return;
+        }
+        if (total > 0 && page > total) {
+            pageInput.setError(getText(R.string.progress_error));
+            pageInput.requestFocus();
+            return;
+        }
         List<BookStore.Book> updated = new ArrayList<>(books);
         if (old != null) updated.remove(old);
-        updated.add(0, new BookStore.Book(old == null ? UUID.randomUUID().toString() : old.id, title, page));
+        updated.add(0, new BookStore.Book(old == null ? UUID.randomUUID().toString() : old.id, title, page, total));
         if (persist(updated)) {
             dialog.dismiss();
             readingScroll.smoothScrollTo(0, 0);
